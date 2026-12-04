@@ -1,40 +1,41 @@
 # Dia Arc Setup (DiaTweaks)
 
-Personlig opsætning til [Dia](https://www.diabrowser.com) med [DiaTweaks](https://github.com/JaceThings/DiaTweaks) — uden AI, med Arc-lignende `⌘T`-kommandolinje, blød fade-in, fast top-toolbar med synlig Split View-knap og Arc-genveje.
+Personal configuration for the [Dia](https://www.diabrowser.com) browser using [DiaTweaks](https://github.com/JaceThings/DiaTweaks) — no AI, an Arc-style floating `⌘T` command bar with a smooth fade-in, a visible top toolbar with permanent Split View button, and Arc-style tab/sidebar shortcuts.
 
-## Indhold
+## Contents
 
-- [`diatweaks-config.json`](diatweaks-config.json) – Komplet eksport af alle indbyggede DiaTweaks-indstillinger.
-- [`local/HideEmptyCommandBarPrompts.m`](local/HideEmptyCommandBarPrompts.m) – Local tweak der skjuler Dias indbyggede AI-forslag, når `⌘T`-feltet er tomt (uden at påvirke rigtige forslag når du skriver).
-- [`local/SmoothCommandBarFade.m`](local/SmoothCommandBarFade.m) – Local tweak der giver `⌘T`-kommandolinjen og baggrundssløringen en blød `0,18s` ease-out fade-in og diskret skalering.
-- [`install.sh`](install.sh) – Gendanner hele opsætningen på en ny Mac (installerer DiaTweaks hvis den mangler, bygger local tweaks og importerer konfigurationen).
+- [`diatweaks-config.json`](diatweaks-config.json) – Full export of all built-in DiaTweaks toggles and settings.
+- [`local/HideEmptyCommandBarPrompts.m`](local/HideEmptyCommandBarPrompts.m) – Local tweak that hides Dia's built-in empty-state AI prompt suggestions when `⌘T` is empty, while keeping real suggestions as soon as you start typing.
+- [`local/SmoothCommandBarFade.m`](local/SmoothCommandBarFade.m) – Local tweak that adds a smooth `0.18s` ease-out fade and subtle scale-in animation to the `⌘T` command bar and backdrop blur.
+- [`install.sh`](install.sh) – One-step setup script to restore everything on a Mac (installs DiaTweaks if needed, compiles local tweaks, and imports the config).
 
-## Aktive hovedændringer
+## Key Tweaks Enabled
 
-### Ingen AI
-- **Turn Off AI** (`turnOffAI`) – Slår al AI fra i Dia og blokerer AI-serverne.
-- **Compact Command Bar** (`compactCommandBar` + `compactCommandBarWithChat`) – Én kompakt kommandolinje uden mikrofon/chat-række.
-- **Hide Setup Suggestions** (`hideSetupSuggestions`) & **Hide Empty Command Bar Prompts** (local) – Ingen setup- eller AI-prompt-forslag i kommandolinjen.
+### No AI
+- **Turn Off AI** (`turnOffAI`) – Disables all AI features in Dia and blocks Dia's AI servers.
+- **Compact Command Bar** (`compactCommandBar` + `compactCommandBarWithChat`) – Collapses the command bar into a single clean line without the dictation/chat bar.
+- **Hide Setup Suggestions** (`hideSetupSuggestions`) & **Hide Empty Command Bar Prompts** (local) – Removes onboarding and empty-state AI prompt suggestions from the command bar.
 
-### Arc-lignende `⌘T` & navigation
-- **Open New Tabs in Command Bar** (`commandBar`) + **Hide New Tab Until Opened** (`commandBarHideTab`) – `⌘T` åbner en svævende kommandolinje uden at oprette en fane i sidebaren, før du vælger et resultat.
-- **Smooth Command Bar Fade** (local) – Blød fade-in og skalering på `⌘T`.
-- **Always Show Address Field** (`showAddressField`) – Holder top-toolbarens adressefelt samt **Split View**-, bogmærke- og sideknapperne synlige hele tiden.
+### Arc-Style `⌘T` & Toolbar
+- **Open New Tabs in Command Bar** (`commandBar`) + **Hide New Tab Until Opened** (`commandBarHideTab`) – `⌘T` opens a floating command bar over the current page without creating a visible tab in the sidebar until you pick a result.
+- **Smooth Command Bar Fade** (local) – Smooth fade-in and subtle scale animation for `⌘T`.
+- **Always Show Address Field** (`showAddressField`) – Keeps the top toolbar's address bar along with the **Split View**, bookmark, and site buttons permanently visible without hovering.
 
-### Sidebar, faner & links (Arc-stil)
+### Sidebar, Tabs & Links (Arc-Style)
 - **Pin Tab Shortcut** (`⌘D`), **Collapse Pinned Tabs**, **Close/Minus Button on Pinned Tabs**, **Unload Pinned Splits** (`⌘W`), **Open ⌘-Clicked Links as Regular Tabs**
 - **Open Sidebar Instantly**, **Translucent Sidebar**
 - **Open New Tabs Next to Current**, **Undo Closing a Tab** (`⌘Z`), **Hide Sleeping Tabs**
 - **Little Dia** (Little Arc), **Peek from Pinned Tabs**, **Show Peek Indicator on Tabs**
 
-## Gendan på en Mac
+## Restore on a Mac
 
-Krav: macOS 14+ (Apple Silicon), Dia i `/Applications/Dia.app` og Xcode Command Line Tools (`xcode-select --install`).
+Requirements: macOS 14+ (Apple Silicon), Dia in `/Applications/Dia.app`, and Apple Command Line Tools (`xcode-select --install`).
 
 ```sh
-./install.sh
+git clone https://github.com/NielsThorsen/dia-arc-setup.git
+./dia-arc-setup/install.sh
 ```
 
-Husk derefter at:
-1. Genstarte Dia (`⌘Q` og åbne igen).
-2. Sætte **Dia → Settings → Advanced → Address Bar** til **Prefer Search Engine**.
+After running the script:
+1. Relaunch Dia (`⌘Q` and reopen).
+2. In **Dia → Settings → Advanced**, set **Address Bar** to **Prefer Search Engine**.
