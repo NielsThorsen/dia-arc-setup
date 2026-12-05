@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tweaks": {
-    "appIcon": false,
+    "appIcon": true,
     "bitwarden": false,
     "briefLanguage": false,
     "closeFromTabSwitcher": true,
@@ -113,5 +113,7 @@
     "windowMaterial": false,
     "zoomOnDoubleClick": false
   },
-  "settings": {}
+  "settings": {
+    "appIconChoice": "AppIconClassic"
+  }
 }

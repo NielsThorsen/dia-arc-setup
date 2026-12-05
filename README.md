@@ -20,6 +20,7 @@ Personal configuration for the [Dia](https://www.diabrowser.com) browser using [
 - **Open New Tabs in Command Bar** (`commandBar`) + **Hide New Tab Until Opened** (`commandBarHideTab`) – `⌘T` opens a floating command bar over the current page without creating a visible tab in the sidebar until you pick a result.
 - **Smooth Command Bar Fade** (local) – Smooth fade-in and subtle scale animation for `⌘T`.
 - **Always Show Address Field** (`showAddressField`) – Keeps the top toolbar's address bar along with the **Split View**, bookmark, and site buttons permanently visible without hovering.
+- **App Icon** (`appIcon`: `AppIconClassic`) – Uses the Classic Dia app icon.
 
 ### Sidebar, Tabs & Links (Arc-Style)
 - **Pin Tab Shortcut** (`⌘D`), **Collapse Pinned Tabs**, **Close/Minus Button on Pinned Tabs**, **Unload Pinned Splits** (`⌘W`), **Open ⌘-Clicked Links as Regular Tabs**
