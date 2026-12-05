@@ -1,0 +1,94 @@
+diff --git a/src/dylib/Patches/CommandBar/CommandBar.m b/src/dylib/Patches/CommandBar/CommandBar.m
+index 78b71aa..96fab21 100644
+--- a/src/dylib/Patches/CommandBar/CommandBar.m
++++ b/src/dylib/Patches/CommandBar/CommandBar.m
+@@ -934,7 +934,7 @@ static void DPTabList_backgroundDoubleClick(NSView *self, SEL _cmd, id gesture)
+         DPCallOriginal(DPTabList_backgroundDoubleClick, self, gesture);
+ }
+ 
+-static BOOL DPToolbarShowing(NSWindow *window);
++static BOOL DPToolbarShowing(NSWindow *window) __attribute__((unused));
+ 
+ static BOOL DPResponderInSidePanel(id responder) {
+     if (![responder isKindOfClass:NSView.class]) return NO;
+@@ -999,7 +999,7 @@ static NSEvent *DPCommandBarKey(NSEvent *event) {
+     }
+     if (overlay && !newTab && overlay.openedTab) {
+         DPHandOver(overlay);
+-        return DPToolbarShowing(window) ? event : DPHandToDia(window, event, newTab);
++        return DPHandToDia(window, event, newTab);
+     }
+     if (overlay) {
+         DPCancelCommandBar(overlay);
+@@ -1007,7 +1007,7 @@ static NSEvent *DPCommandBarKey(NSEvent *event) {
+     }
+     if ((newTab && DPShowSpare(window)) || DPOpenOverBlank(window)) return nil;
+     if (newTab) DPExpectNewTab(window);
+-    return newTab || !DPToolbarShowing(window) ? DPHandToDia(window, event, newTab) : event;
++    return DPHandToDia(window, event, newTab);
+ }
+ 
+ static BOOL DPToolbarShowing(NSWindow *window) {
+@@ -1033,7 +1033,13 @@ static void DPShowWhenBuilt(DPCommandBarOverlay *overlay) {
+         if (!(toolbar.alphaValue == 1 && now - overlay.sizedAt > 0.02) && now - opened < 0.5) return;
+         [timer invalidate];
+         DPRemoveAnimations(overlay.panel.layer);
+-        overlay.alphaValue = overlay.shade.alphaValue = 1;
++        [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
++            context.duration = 0.18;
++            context.timingFunction = [CAMediaTimingFunction functionWithControlPoints:0.16f :1.0f :0.3f :1.0f];
++            overlay.animator.alphaValue = 1;
++            overlay.shade.animator.alphaValue = 1;
++            overlay.windowBlur.animator.alphaValue = 1;
++        }];
+         DPFinishHandOver(overlay.host);
+         DPDiaCaughtUp(overlay.host);
+     }];
+@@ -1056,7 +1062,7 @@ static void DPPopover_viewDidMoveToWindow(NSView *self, SEL _cmd) {
+     DPCallOriginal(DPPopover_viewDidMoveToWindow, self);
+     DPCommandBarOverlay *overlay = DPGet(self, &DPOverlayKey);
+     if (overlay) return (void)DPDismissCommandBar(overlay);
+-    if (!DPCommandBar.on || !self.window || DPToolbarShowing(self.window) || DPIsFloatingChat(self)) return;
++    if (!DPCommandBar.on || !self.window || DPIsFloatingChat(self)) return;
+     overlay = DPLiftBar(self, DPValueForKey(DPScriptWindow(self.window), @"activeTab"));
+     if (overlay) DPShowWhenBuilt(overlay);
+ }
+diff --git a/src/dylib/Patches/NewTabNextToCurrent/NewTabNextToCurrent.m b/src/dylib/Patches/NewTabNextToCurrent/NewTabNextToCurrent.m
+index c06dd5a..dfa55d4 100644
+--- a/src/dylib/Patches/NewTabNextToCurrent/NewTabNextToCurrent.m
++++ b/src/dylib/Patches/NewTabNextToCurrent/NewTabNextToCurrent.m
+@@ -269,7 +269,10 @@ static void DPReturnTo(NSWindow *window, NSString *originID, NSString *expectedF
+ static void DPNoteBar(NSWindow *window, DPNextTabs *state, NSString *active, NSSet<NSString *> *now) {
+     DPCommandBarOverlay *bar = DPCommandBar.on ? DPGet(window, &DPOverlayKey) : nil;
+     NSString *open = DPTabID(bar.openedTab), *over = DPTabID(bar.returnTab);
+-    if (open && over) state.barOrigin[open] = over;
++    if (open && over) {
++        state.barOrigin[open] = over;
++        [state.originOf removeObjectForKey:open];
++    }
+     for (NSString *tab in state.barOrigin.allKeys)
+         if (![now containsObject:tab] || ![now containsObject:state.barOrigin[tab]]) [state.barOrigin removeObjectForKey:tab];
+     // Dia may keep showing the tab the bar came from while it keeps the bar's tab, so a bar that is gone is enough to go on.
+@@ -294,7 +297,8 @@ static void DPNote(NSWindow *window) {
+     NSSet<NSString *> *now = [NSSet setWithArray:ids];
+     BOOL switched = ![active isEqual:state.lastFrontID];
+ 
+-    if (state.lastFrontID && switched && ![state.knownIDs containsObject:active] && [now containsObject:state.lastFrontID] && DPIsBlankIn(tabs, active))
++    if (state.lastFrontID && switched && ![state.knownIDs containsObject:active] && [now containsObject:state.lastFrontID] && DPIsBlankIn(tabs, active)
++        && (!DPCommandBar.on || [DPSplits(window) containsObject:state.lastFrontID]))
+         state.originOf[active] = state.lastFrontID;
+     DPNoteBar(window, state, active, now);
+ 
+@@ -331,6 +335,12 @@ static void DPContentPane_viewDidMoveToWindow(NSView *self, SEL _cmd) {
+ static void DPNewTabPage_viewDidMoveToWindow(NSView *self, SEL _cmd) {
+     DPCallOriginal(DPNewTabPage_viewDidMoveToWindow, self);
+     DPNoteWindowOf(self);
++    if (DPNewTabNextToCurrent.on && DPCommandBar.on && self.window) {
++        __weak NSWindow *weakWindow = self.window;
++        dispatch_async(dispatch_get_main_queue(), ^{
++            if (DPNewTabNextToCurrent.on && weakWindow) DPNote(weakWindow);
++        });
++    }
+ }
+ 
+ static void DPInstallNewTabNextToCurrent(void) {
