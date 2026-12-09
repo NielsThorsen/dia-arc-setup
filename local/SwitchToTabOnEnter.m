@@ -4,12 +4,20 @@
 
 extern DPPatch DPSwitchToTabOnEnter;
 
-static char DPSwitchRowKey;
 static char DPOrigLabelKey;
 static _Thread_local BOOL gForceCommandModifier;
 
 static const NSEventModifierFlags DPUserMods =
     NSEventModifierFlagCommand | NSEventModifierFlagOption | NSEventModifierFlagControl | NSEventModifierFlagShift;
+
+static BOOL DPIsVisibleView(NSView *view) {
+    if (!view || view.isHiddenOrHasHiddenAncestor) return NO;
+    if (NSWidth(view.frame) < 1.0 || NSHeight(view.frame) < 1.0) return NO;
+    for (NSView *up = view; up; up = up.superview) {
+        if (up.alphaValue <= 0.05) return NO;
+    }
+    return YES;
+}
 
 static BOOL DPTextIsSwitchHint(NSString *text) {
     if (!text.length) return NO;
@@ -17,17 +25,20 @@ static BOOL DPTextIsSwitchHint(NSString *text) {
         || [text isEqualToString:@"Switch to tab"];
 }
 
-static BOOL DPViewHasSwitchHint(NSView *root) {
-    if (!root) return NO;
-    if ([DPGet(root, &DPSwitchRowKey) boolValue]) return YES;
+static NSTextField *DPVisibleSwitchLabelIn(NSView *root) {
+    if (!root) return nil;
     NSView *arrowLabel = DPFindView(root, ^BOOL(NSView *view) {
-        return DPIsKind(view, DPDiaSuggestionArrowLabel);
+        return DPIsKind(view, DPDiaSuggestionArrowLabel) && DPIsVisibleView(view);
     });
-    NSView *found = DPFindView(arrowLabel ?: root, ^BOOL(NSView *view) {
-        if (![view isKindOfClass:NSTextField.class]) return NO;
+    if (!arrowLabel) return nil;
+    return (NSTextField *)DPFindView(arrowLabel, ^BOOL(NSView *view) {
+        if (![view isKindOfClass:NSTextField.class] || !DPIsVisibleView(view)) return NO;
         return DPTextIsSwitchHint(((NSTextField *)view).stringValue);
     });
-    return found != nil;
+}
+
+static BOOL DPViewHasSwitchHint(NSView *root) {
+    return DPVisibleSwitchLabelIn(root) != nil;
 }
 
 static NSView *DPCommandBarOf(NSView *view) {
@@ -128,39 +139,22 @@ static void DPSuggestionsTable_mouseDown(NSTableView *self, SEL _cmd, NSEvent *e
     DPCallOriginal(DPSuggestionsTable_mouseDown, self, event);
 }
 
-static void DPSuggestionCell_prepareForReuse(NSView *self, SEL _cmd) {
-    DPSet(self, &DPSwitchRowKey, nil);
-    DPCallOriginal(DPSuggestionCell_prepareForReuse, self);
-}
-
 static void DPSuggestionCell_layout(NSView *self, SEL _cmd) {
     DPCallOriginal(DPSuggestionCell_layout, self);
-    NSView *arrowLabel = DPFindView(self, ^BOOL(NSView *view) {
-        return DPIsKind(view, DPDiaSuggestionArrowLabel);
-    });
-    NSTextField *label = (NSTextField *)DPFindView(arrowLabel, ^BOOL(NSView *view) {
-        return [view isKindOfClass:NSTextField.class];
-    });
-    if (!label) {
-        DPSet(self, &DPSwitchRowKey, nil);
-        return;
-    }
+    NSTextField *label = DPVisibleSwitchLabelIn(self);
+    if (!label) return;
     NSString *text = label.stringValue;
-    if (DPSwitchToTabOnEnter.on && DPTextIsSwitchHint(text)) {
-        DPSet(self, &DPSwitchRowKey, @YES);
+    if (DPSwitchToTabOnEnter.on) {
         if (![text isEqualToString:@"Switch to tab"]) {
             DPSet(label, &DPOrigLabelKey, text);
             label.stringValue = @"Switch to tab";
         }
-    } else if (!DPSwitchToTabOnEnter.on) {
-        DPSet(self, &DPSwitchRowKey, nil);
+    } else {
         NSString *orig = DPGet(label, &DPOrigLabelKey);
         if (orig && [text isEqualToString:@"Switch to tab"]) {
             label.stringValue = orig;
             DPSet(label, &DPOrigLabelKey, nil);
         }
-    } else if (!DPTextIsSwitchHint(text)) {
-        DPSet(self, &DPSwitchRowKey, nil);
     }
 }
 
@@ -174,7 +168,6 @@ static void DPInstallSwitchToTabOnEnter(void) {
         DPHook(DPDiaSuggestionsTable, @selector(mouseDown:), (IMP)DPSuggestionsTable_mouseDown);
     }
     DPHook(DPDiaSuggestionCell, @selector(layout), (IMP)DPSuggestionCell_layout);
-    DPHook(DPDiaSuggestionCell, @selector(prepareForReuse), (IMP)DPSuggestionCell_prepareForReuse);
 }
 
 DP_PATCH(DPSwitchToTabOnEnter) {
